@@ -1,0 +1,130 @@
+@page "/games"
+@rendermode InteractiveAuto
+@using Microsoft.JSInterop
+
+<PageTitle>Gry - CRUD</PageTitle>
+
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>📋 Lista Gier Wideo</h1>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="/games/edit" class="btn btn-success">
+                ➕ Dodaj Nową Grę
+            </a>
+        </div>
+    </div>
+
+    @if (games == null)
+    {
+        <div class="alert alert-info">
+            ⏳ Ładowanie listy gier...
+        </div>
+    }
+    else if (games.Count == 0)
+    {
+        <div class="alert alert-warning">
+            Brak gier w bazie danych.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Tytuł</th>
+                        <th>Wydawca</th>
+                        <th>Rok Wydania</th>
+                        <th>Akcje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var game in games)
+                    {
+                        <tr>
+                            <td>@game.Id</td>
+                            <td>@game.Title</td>
+                            <td>@game.Publisher</td>
+                            <td>@game.ReleaseYear</td>
+                            <td>
+                                <a href="/games/edit/@game.Id" class="btn btn-sm btn-primary">
+                                    ✏️ Edytuj
+                                </a>
+                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteGame(game.Id)">
+                                    🗑️ Usuń
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<VideoGame>? games;
+    private HttpClient http = null!;
+
+    [Inject]
+    protected HttpClient HttpClient { get; set; } = null!;
+
+    [Inject]
+    protected IJSRuntime JS { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        http = HttpClient;
+        await LoadGames();
+    }
+
+    private async Task LoadGames()
+    {
+        try
+        {
+            games = await http.GetFromJsonAsync<List<VideoGame>>("http://localhost:5021/api/games");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Błąd ładowania gier: {ex.Message}");
+            games = new();
+        }
+    }
+
+    private async Task DeleteGame(int id)
+    {
+        if (await ConfirmDelete())
+        {
+            try
+            {
+                var response = await http.DeleteAsync($"http://localhost:5021/api/games/{id}");
+                if (response.IsSuccessStatusCode)
+                {
+                    await LoadGames();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Błąd usuwania gry: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task<bool> ConfirmDelete()
+    {
+        return await JS.InvokeAsync<bool>("confirm", "Czy na pewno chcesz usunąć tę grę?");
+    }
+}
+
+@using Shared.Models;
+
+public class VideoGame
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Publisher { get; set; } = string.Empty;
+    public int ReleaseYear { get; set; }
+}

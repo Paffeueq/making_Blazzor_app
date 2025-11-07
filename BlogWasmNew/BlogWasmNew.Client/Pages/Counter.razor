@@ -1,0 +1,19 @@
+﻿@page "/counter"
+@rendermode InteractiveWebAssembly
+
+<PageTitle>Counter</PageTitle>
+
+<h1>Licznik (WebAssembly)</h1>
+
+<p role="status">Aktualna wartość: @currentCount</p>
+
+<button class="btn btn-primary" @onclick="IncrementCount">Zwiększ</button>
+
+@code {
+    private int currentCount = 0;
+
+    private void IncrementCount()
+    {
+        currentCount++;
+    }
+}

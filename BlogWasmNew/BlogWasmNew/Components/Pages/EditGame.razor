@@ -1,0 +1,149 @@
+@page "/games/edit"
+@page "/games/edit/{id:int}"
+@rendermode InteractiveAuto
+
+<PageTitle>@(Id == 0 ? "Dodaj" : "Edytuj") Grę</PageTitle>
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <h1>@(Id == 0 ? "➕ Dodaj Nową Grę" : "✏️ Edytuj Grę")</h1>
+            
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger" role="alert">
+                    @errorMessage
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="alert alert-success" role="alert">
+                    @successMessage
+                </div>
+            }
+
+            <form @onsubmit="HandleSubmit">
+                <div class="mb-3">
+                    <label for="title" class="form-label">Tytuł Gry *</label>
+                    <input type="text" class="form-control" id="title" 
+                        @bind="game.Title" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="publisher" class="form-label">Wydawca *</label>
+                    <input type="text" class="form-control" id="publisher" 
+                        @bind="game.Publisher" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="releaseYear" class="form-label">Rok Wydania *</label>
+                    <input type="number" class="form-control" id="releaseYear" 
+                        @bind="game.ReleaseYear" required />
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        }
+                        @(Id == 0 ? "Dodaj Grę" : "Zapisz Zmiany")
+                    </button>
+                    <a href="/games" class="btn btn-secondary">Anuluj</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [Inject]
+    protected HttpClient HttpClient { get; set; } = null!;
+
+    [Inject]
+    protected NavigationManager Navigation { get; set; } = null!;
+
+    private VideoGame game = new();
+    private bool isLoading = false;
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id > 0)
+        {
+            // Edycja - pobierz grę z API
+            try
+            {
+                game = await HttpClient.GetFromJsonAsync<VideoGame>($"http://localhost:5021/api/games/{Id}")
+                    ?? new VideoGame();
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"Błąd ładowania gry: {ex.Message}";
+            }
+        }
+        else
+        {
+            // Tworzenie - pusta forma
+            game = new VideoGame();
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        errorMessage = string.Empty;
+        successMessage = string.Empty;
+        isLoading = true;
+
+        try
+        {
+            HttpResponseMessage response;
+
+            if (Id == 0)
+            {
+                // POST - dodaj nową grę
+                response = await HttpClient.PostAsJsonAsync("http://localhost:5021/api/games", game);
+            }
+            else
+            {
+                // PUT - edytuj istniejącą grę
+                game.Id = Id;
+                response = await HttpClient.PutAsJsonAsync($"http://localhost:5021/api/games/{Id}", game);
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                successMessage = Id == 0 ? "Gra została dodana!" : "Gra została zaktualizowana!";
+                await Task.Delay(1500);
+                Navigation.NavigateTo("/games");
+            }
+            else
+            {
+                errorMessage = $"Błąd: {response.StatusCode} - {response.ReasonPhrase}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Błąd: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
+
+@using Shared.Models;
+
+public class VideoGame
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Publisher { get; set; } = string.Empty;
+    public int ReleaseYear { get; set; }
+}

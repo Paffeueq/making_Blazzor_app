@@ -1,0 +1,53 @@
+@page "/contact"
+@model ContactModel
+
+<PageTitle>Kontakt</PageTitle>
+
+<h1>Formularz kontaktowy</h1>
+
+@if (!string.IsNullOrEmpty(Model.SubmittedName))
+{
+    <div class="alert alert-success">
+        <h3>Dziękujemy za wiadomość!</h3>
+        <p><strong>Imię:</strong> @Model.SubmittedName</p>
+        <p><strong>Wiadomość:</strong> @Model.SubmittedMessage</p>
+        <a href="/contact">Wróć do formularza</a>
+    </div>
+}
+else
+{
+    <form method="post">
+        <p>
+            <label for="name">Imię:</label><br />
+            <input id="name" type="text" name="Name" required />
+        </p>
+        <p>
+            <label for="message">Wiadomość:</label><br />
+            <textarea id="message" name="Message" required></textarea>
+        </p>
+        <button type="submit" class="btn btn-primary">Wyślij</button>
+    </form>
+}
+
+@functions {
+    public class ContactModel : Microsoft.AspNetCore.Mvc.RazorPages.PageModel
+    {
+        public string? SubmittedName { get; set; }
+        public string? SubmittedMessage { get; set; }
+
+        [Microsoft.AspNetCore.Mvc.BindProperty]
+        public string? Name { get; set; }
+
+        [Microsoft.AspNetCore.Mvc.BindProperty]
+        public string? Message { get; set; }
+
+        public void OnPost()
+        {
+            if (!string.IsNullOrEmpty(Name) && !string.IsNullOrEmpty(Message))
+            {
+                SubmittedName = Name;
+                SubmittedMessage = Message;
+            }
+        }
+    }
+}

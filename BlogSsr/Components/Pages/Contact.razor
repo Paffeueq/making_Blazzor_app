@@ -1,0 +1,68 @@
+@using Microsoft.AspNetCore.Components.Web
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+
+@page "/contact"
+@rendermode InteractiveServer
+
+@using System.ComponentModel.DataAnnotations
+
+<PageTitle>Kontakt</PageTitle>
+
+<h1>Formularz kontaktowy</h1>
+
+@if (submitted)
+{
+    <h3>Dziękujemy za wiadomość!</h3>
+    <p><strong>Imię:</strong> @formData.Name</p>
+    <p><strong>Wiadomość:</strong> @formData.Message</p>
+
+    <button class="btn btn-primary" @onclick="ResetForm">Wyślij ponownie</button>
+}
+else
+{
+    <EditForm Model="@formData" OnValidSubmit="HandleSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div>
+            <label>Imię:</label><br />
+            <InputText @bind-Value="formData.Name" />
+            <ValidationMessage For="@(() => formData.Name)" />
+        </div>
+
+        <div style="margin-top:10px;">
+            <label>Wiadomość:</label><br />
+            <InputTextArea @bind-Value="formData.Message" />
+            <ValidationMessage For="@(() => formData.Message)" />
+        </div>
+
+        <button type="submit" class="btn btn-success" style="margin-top:10px;">Wyślij</button>
+    </EditForm>
+}
+
+@code {
+    public class ContactForm
+    {
+        [Required(ErrorMessage = "Imię jest wymagane")]
+        [StringLength(50, ErrorMessage = "Imię jest za długie (max 50 znaków)")]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Wiadomość nie może być pusta")]
+        [StringLength(500, ErrorMessage = "Wiadomość jest za długa (max 500 znaków)")]
+        public string? Message { get; set; }
+    }
+
+    private ContactForm formData = new();
+    private bool submitted = false;
+
+    private void HandleSubmit()
+    {
+        submitted = true;
+    }
+
+    private void ResetForm()
+    {
+        formData = new();
+        submitted = false;
+    }
+}

@@ -1,0 +1,14 @@
+D:\stud\sem 5\Desktop\z4\BlogShared\bin\Debug\net9.0\BlogShared.deps.json
+D:\stud\sem 5\Desktop\z4\BlogShared\bin\Debug\net9.0\BlogShared.runtimeconfig.json
+D:\stud\sem 5\Desktop\z4\BlogShared\bin\Debug\net9.0\BlogShared.dll
+D:\stud\sem 5\Desktop\z4\BlogShared\bin\Debug\net9.0\BlogShared.pdb
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\BlogShared.csproj.AssemblyReference.cache
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\BlogShared.GeneratedMSBuildEditorConfig.editorconfig
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\BlogShared.AssemblyInfoInputs.cache
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\BlogShared.AssemblyInfo.cs
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\BlogShared.csproj.CoreCompileInputs.cache
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\BlogShared.dll
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\refint\BlogShared.dll
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\BlogShared.pdb
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\BlogShared.genruntimeconfig.cache
+D:\stud\sem 5\Desktop\z4\BlogShared\obj\Debug\net9.0\ref\BlogShared.dll

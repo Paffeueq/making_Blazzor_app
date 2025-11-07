@@ -1,0 +1,770 @@
+\documentclass[twoside]{article}
+\usepackage{graphicx}
+\usepackage{polski}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{epigraph}
+\usepackage{listings}
+\usepackage{soul}
+\usepackage{color}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{fancyvrb}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\lstset{
+	basicstyle=\ttfamily\small,
+	breaklines=true,
+	frame=single,
+	backgroundcolor=\color{gray!10},
+	xleftmargin=0pt,           % <-- Usuwa lewe wcięcie
+	framexleftmargin=0pt       % <-- Usuwa wcięcie ramki
+}
+
+\title{Z4 331720}
+\author{Paweł Myszka}
+\date{\today}
+
+\makeatletter
+
+\begin{document}
+	
+	\pagestyle{fancy}
+	\fancyhead{}
+	\fancyhead[L]{\@title}
+	\fancyhead[R]{\@author}
+	\fancyhead[C]{\@date}
+	
+	\cfoot{\thepage\ / \pageref{LastPage}}
+	
+	\newpage
+	\begin{center}
+		{\Huge \textbf{Laboratorium nr 4}}\\[0.5cm]
+		{\Large Temat: Tworzenie aplikacji Blazor}
+	\end{center}
+	
+	\newpage
+
+\section{Szablon SSR static}
+	
+	\subsection*{Utworzenie nowego projektu Blazor SSR}
+	\begin{verbatim}
+PS D:\stud\sem 5\Desktop\z4> dotnet new blazor -n BlogSsr --interactivity None
+PS D:\stud\sem 5\Desktop\z4> cd BlogSsr
+PS D:\stud\sem 5\Desktop\z4\BlogSsr> dotnet run  
+	\end{verbatim}
+	
+	\subsection{Dodanie strony blog}
+	W folderze \texttt{Pages} dodano stronę \texttt{Blog.razor}:
+	\begin{verbatim}
+@page "/blog"
+<h1>Blog</h1>
+<ul>
+<li>Post 1: Wprowadzenie do Blazor SSR</li>
+<li>Post 2: Tworzenie komponentów Razor</li>
+<li>Post 3: Renderowanie statyczne</li>
+</ul>
+	\end{verbatim}
+	
+	Po uruchomieniu aplikacji pod adresem \texttt{https://localhost:7045/blog} 
+	wyświetliła się lista postów.
+	
+	\begin{figure}[h!]
+		\centering
+		\includegraphics[width=0.6\linewidth]{blog.png}
+		\caption{Widok działającej strony Blog}
+	\end{figure}
+	
+	\subsection{Zmierzenie czasu ładowania strony}
+	Za pomocą narzędzi DevTools (zakładka Network) zmierzono czas pierwszego ładowania strony:
+	\begin{figure}[h!]
+		\centering
+		\includegraphics[width=0.6\linewidth]{time.png}
+		\caption{Pomiar czasu pierwszego ładowania (ok. 15ms lokalnie)}
+	\end{figure}
+	
+	\textbf{Wnioski:} Strona renderuje się w pełni po stronie serwera (SSR), 
+	bez ładowania skryptów Blazora. Dzięki temu czas pierwszego renderowania jest minimalny.
+	
+\section{Stream Rendering}
+\subsection{Dodanie delayu w Blog.razor}
+
+\begin{verbatim}
+protected override async Task OnInitializedAsync()
+{
+	await Task.Delay(1500);
+	posts = new()
+	{
+		"Post 1: Wprowadzenie do Blazor SSR",
+		"Post 2: Komponenty Razor",
+		"Post 3: Stream rendering (manualny)"
+	};
+}
+\end{verbatim}
+
+\subsection{Placeholder Ładowanie, który znika gdy lista się załaduje.}
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.4\linewidth]{loading.png}
+	\caption{Widok komponentu Blog podczas ładowania (placeholder)}
+\end{figure}
+
+\subsection{Porównajnie UX vs bez stream.}
+W wersji bez stream renderingu strona pozostaje pusta do czasu załadowania danych, co daje wrażenie opóźnienia.
+
+W wersji z stream renderingiem natychmiast wyświetla się placeholder „Ładowanie…”, co poprawia wrażenia użytkownika i zwiększa interaktywność strony.
+
+\section{Dodanie interaktywności (Server)}
+
+\subsection{Utworzenie strony Counter.razor}
+
+\begin{lstlisting}[language=HTML]
+@page "/counter"
+@rendermode InteractiveServer
+	
+<PageTitle>Counter</PageTitle>
+
+<h1>Licznik</h1>
+	
+<p>Aktualna wartość: <strong>@count</strong></p>
+	
+<button class="btn btn-primary" @onclick="IncrementCount">Zwiększ</button>
+	
+@code {
+	private int count = 0;
+	
+	private void IncrementCount()
+	{
+		count++;
+	}
+}
+\end{lstlisting}
+
+\subsection*{Opis działania}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{counter_blazor.png}
+	\caption{Widok strony \texttt{/counter} z aktywnym połączeniem WebSocket — przycisk działa, licznik rośnie.}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{counter_no_blazor.png}
+	\caption{Widok strony \texttt{/counter} po usunięciu \texttt{@rendermode} — brak połączenia WebSocket, licznik nie reaguje.}
+\end{figure}
+
+\subsection*{Wnioski}
+Tryb InteractiveServer umożliwia dynamiczną interakcję użytkownika z aplikacją Blazor 
+poprzez utrzymywane połączenie WebSocket, co pozwala aktualizować widok bez przeładowania strony.
+
+\section{Formularz bez interaktywności}
+
+W tym zadaniu utworzono stronę Contact.razor działającą w trybie SSR (bez interaktywności). 
+Formularz został zbudowany przy użyciu standardowego znacznika HTML \texttt{<form method="post">}, 
+z obsługą atrybutu @formnam oraz adnotacji [SupplyParameterFromForm] w kodzie komponentu.
+
+\begin{verbatim}
+<form method="post" @formname="contactForm">
+    <AntiforgeryToken />
+    <input name="Name" />
+    <textarea name="Message"></textarea>
+    <button type="submit">Wyślij</button>
+</form>
+\end{verbatim}
+
+Dane wprowadzone do formularza są przekazywane do obiektu \texttt{ContactForm} po stronie serwera, 
+a następnie renderowane ponownie po wykonaniu żądania POST. Po wysłaniu formularza wyświetlany jest komunikat:
+\textit{„Dziękujemy za wiadomość!”} wraz z przesłanymi danymi.
+
+\begin{center}
+    \includegraphics[width=0.45\textwidth]{kontakt.png}
+\end{center}
+
+\noindent
+Na zrzucie ekranu widać formularz kontaktowy.
+
+\subsection*{Wnioski}
+Formularz w trybie SSR działa bez interaktywności Blazora (bez WebSocket). 
+Odświeżenie strony po POST powoduje pełne renderowanie komponentu po stronie serwera, 
+co jest prostsze, lecz mniej dynamiczne w porównaniu do wersji interaktywnej.
+
+\section{Migracja do interaktywnego formularza}
+
+W tym zadaniu zmigrowano formularz kontaktowy z wersji SSR (statycznej) 
+do wersji interaktywnej, opartej na EditForm. 
+Dzięki temu walidacja oraz obsługa zdarzeń odbywają się po stronie serwera, 
+bez konieczności przeładowywania strony.
+
+\begin{verbatim}
+@page "/contact"
+@rendermode InteractiveServer
+	
+<EditForm Model="@formData" OnValidSubmit="HandleSubmit">
+<DataAnnotationsValidator />
+<ValidationSummary />
+<div>
+<label>Imię:</label>
+<InputText @bind-Value="formData.Name" />
+<ValidationMessage For="@(() => formData.Name)" />
+</div>
+<div>
+<label>Wiadomość:</label>
+<InputTextArea @bind-Value="formData.Message" />
+<ValidationMessage For="@(() => formData.Message)" />
+</div>
+<button type="submit">Wyślij</button>
+</EditForm>
+\end{verbatim}
+
+Do walidacji danych wykorzystano atrybuty DataAnnotations, np. 
+[Required] oraz [StringLength], które automatycznie 
+wyświetlają komunikaty o błędach.  
+Po wysłaniu poprawnych danych użytkownikowi wyświetlany jest komunikat
+„Dziękujemy za wiadomość!.
+
+\begin{center}
+\includegraphics[width=0.45\textwidth]{succes.png}
+\end{center}
+
+\subsection*{Wnioski}
+Przejście na EditForm pozwala na interaktywną obsługę formularza
+z wykorzystaniem połączenia WebSocket.  
+Aplikacja nie wymaga odświeżania strony, a błędy walidacji są 
+wyświetlane natychmiastowo, co znacząco poprawia wrażenia użytkownika.
+
+\section{Dodanie Client (WebAssembly)}
+
+Po przeniesieniu komponentu Counter do projektu Blazor WebAssembly:
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{6.png}
+	\caption{Network - WASM}
+\end{figure}
+
+\begin{itemize}
+	\item Kluczowe pliki WASM:
+	\begin{itemize}
+		\item \textbf{dotnet.wasm} -- .NET runtime (~2-3MB)
+		\item \textbf{dotnet.native.js} -- JavaScript loader dla WASM
+		\item \textbf{dotnet.runtime.js} -- runtime helper
+		\item \textbf{blazor.web.js} -- loader frameworku Blazor
+		\item \textbf{blazor.boot.json} -- konfiguracja bootstrapper'a
+	\end{itemize}
+	\item Porównanie payload:
+	\begin{itemize}
+		\item \textbf{BlogSsr/counter:} ~50KB (HTML + CSS + mały JS)
+		\item \textbf{BlogWasmNew/counter:} ~3-5MB (HTML + CSS + .wasm + DLL + JS)
+	\end{itemize}
+	\item Wnioski:
+	\begin{itemize}
+		\item Większy payload na początku ładowania (załadowanie całego .NET runtime)
+		\item Interaktywność działa w pełni po stronie klienta
+		\item Brak połączenia WebSocket – komunikacja z serwerem nie jest wymagana po załadowaniu
+	\end{itemize}
+\end{itemize}
+
+\section{Model domenowy + EF Core}
+
+W tym zadaniu utworzono projekt BlogShared, w którym zdefiniowano model domenowy VideoGame oraz skonfigurowano Entity Framework Core wraz z migracjami i seedingiem przykładowych danych.
+
+\subsection{Klasa VideoGame}
+
+W katalogu BlogShared/Models dodano klasę VideoGame.cs:
+
+\begin{verbatim}
+namespace BlogShared.Models
+{
+	public class VideoGame
+	{
+		public int Id { get; set; }
+		public string Title { get; set; } = string.Empty;
+		public string Publisher { get; set; } = string.Empty;
+		public int ReleaseYear { get; set; }
+	}
+}
+\end{verbatim}
+
+\subsection{DbContext}
+
+W katalogu BlogShared/Data utworzono klasę AppDbContext.cs:
+
+\begin{verbatim}
+using Microsoft.EntityFrameworkCore;
+using BlogShared.Models;
+	
+namespace BlogShared.Data
+{
+	public class AppDbContext : DbContext
+	{
+		public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+		
+		public DbSet<VideoGame> VideoGames => Set<VideoGame>();
+			
+		protected override void OnModelCreating(ModelBuilder modelBuilder)
+		{
+			base.OnModelCreating(modelBuilder);
+			
+			// Seeding przykładowych danych
+			modelBuilder.Entity<VideoGame>().HasData(
+			new VideoGame { Id = 1, Title = "The Legend of Zelda: Breath of the Wild", Publisher = "Nintendo", ReleaseYear = 2017 },
+			new VideoGame { Id = 2, Title = "Cyberpunk 2077", Publisher = "CD Projekt", ReleaseYear = 2020 },
+			new VideoGame { Id = 3, Title = "God of War", Publisher = "Sony", ReleaseYear = 2018 }
+			);
+		}
+	}
+}
+\end{verbatim}
+
+\subsection{Konfiguracja w projekcie Server}
+
+W Program.cs projektu BlogServer dodano rejestrację DbContext oraz prosty endpoint zwracający wszystkie gry:
+
+\begin{verbatim}
+using BlogShared.Data;
+using Microsoft.EntityFrameworkCore;
+	
+var builder = WebApplication.CreateBuilder(args);
+	
+builder.Services.AddDbContext<AppDbContext>(options =>
+options.UseSqlite("Data Source=videogames.db"));
+
+var app = builder.Build();
+	
+app.MapGet("/games", async (AppDbContext db) => await db.VideoGames.ToListAsync());
+	
+app.Run();
+\end{verbatim}
+
+\subsection{Migracje i baza danych}
+
+Migracje utworzono w katalogu \texttt{BlogServer}:
+
+\begin{verbatim}
+dotnet ef migrations add InitialCreate --project ../BlogShared --startup-project .
+dotnet ef database update --project ../BlogShared --startup-project .
+\end{verbatim}
+
+Po uruchomieniu serwera dane są dostępne pod adresem \texttt{/games}.
+
+\subsection{Przykładowy wynik w przeglądarce}
+
+\begin{verbatim}
+[{"id":1,"title":"The Legend of Zelda: Breath of the Wild","publisher":"Nintendo","releaseYear":2017},{"id":2,"title":"Cyberpunk 2077","publisher":"CD Projekt","releaseYear":2020},{"id":3,"title":"God of War","publisher":"Sony","releaseYear":2018}]
+\end{verbatim}
+
+\section{Warstwa usług.}
+
+\subsection{Interfejs IGameService i implementacja GameService}
+
+W projekcie BlogShared utworzono warstwę usług dla zarządzania grami. 
+Zdefiniowano interfejs IGameService oraz klasę GameService, która korzysta bezpośrednio z AppDbContext.
+
+\begin{lstlisting}[language=C#]
+public interface IGameService
+{
+	Task<List<VideoGame>> GetAllAsync();
+	Task<VideoGame?> GetByIdAsync(int id);
+	Task<VideoGame?> UpdateAsync(int id, VideoGame game);
+	Task<bool> DeleteAsync(int id);
+}
+	
+public class GameService : IGameService
+{
+	private readonly AppDbContext _context;
+	public GameService(AppDbContext context)
+	{
+		_context = context;
+	}
+		
+	public async Task<List<VideoGame>> GetAllAsync() =>
+	await _context.VideoGames.ToListAsync();
+	
+	public async Task<VideoGame?> GetByIdAsync(int id) =>
+	await _context.VideoGames.FindAsync(id);
+	
+	public async Task<VideoGame> AddAsync(VideoGame game)
+	{
+		_context.VideoGames.Add(game);
+		await _context.SaveChangesAsync();
+		return game;
+	}
+		
+	public async Task<VideoGame?> UpdateAsync(int id, VideoGame game)
+	{
+		var existing = await _context.VideoGames.FindAsync(id);
+		if (existing == null) return null;
+		existing.Title = game.Title;
+		existing.Publisher = game.Publisher;
+		existing.ReleaseYear = game.ReleaseYear;
+		await _context.SaveChangesAsync();
+		return existing;
+	}
+		
+	public async Task<bool> DeleteAsync(int id)
+	{
+		var game = await _context.VideoGames.FindAsync(id);
+		if (game == null) return false;
+		_context.VideoGames.Remove(game);
+		await _context.SaveChangesAsync();
+		return true;
+	}
+}
+\end{lstlisting}
+
+\subsection{Rejestracja usług w DI}
+
+W pliku Program.cs zarejestrowano warstwę usług i DbContext:
+
+\begin{lstlisting}[language=C#]
+builder.Services.AddScoped<IGameService, GameService>();
+builder.Services.AddDbContext<AppDbContext>(options =>
+options.UseSqlite("Data Source=videogames.db"));
+\end{lstlisting}
+
+\subsection{Minimal API / GameController}
+
+Stworzono kontroler REST API dla gier, obsługujący wszystkie operacje CRUD:
+
+\begin{lstlisting}[language=C#]
+app.MapGet("/games", async (IGameService service) => await service.GetAllAsync());
+app.MapGet("/games/{id}", async (IGameService service, int id) =>
+await service.GetByIdAsync(id) is VideoGame game ? Results.Ok(game) : Results.NotFound());
+app.MapPost("/games", async (IGameService service, VideoGame game) => 
+Results.Created($"/games/{game.Id}", await service.AddAsync(game)));
+app.MapPut("/games/{id}", async (IGameService service, int id, VideoGame game) =>
+await service.UpdateAsync(id, game) is VideoGame updated ? Results.Ok(updated) : Results.NotFound());
+app.MapDelete("/games/{id}", async (IGameService service, int id) =>
+await service.DeleteAsync(id) ? Results.NoContent() : Results.NotFound());
+\end{lstlisting}
+
+\subsection{Testowanie API}
+
+Do testów użyto pliku games.http w VS Code.  
+Przykładowa odpowiedź z endpointu GET /games:
+
+\begin{verbatim}
+HTTP/1.1 200 OK
+Connection: close
+Content-Type: application/json; charset=utf-8
+Date: Fri, 07 Nov 2025 16:26:00 GMT
+Server: Kestrel
+Transfer-Encoding: chunked
+
+[
+{
+	"id": 2,
+	"title": "Cyberpunk 2077",
+	"publisher": "CD Projekt",
+	"releaseYear": 2020
+},
+{
+	"id": 3,
+	"title": "God of War",
+	"publisher": "Sony",
+	"releaseYear": 2018
+},
+{
+	"id": 4,
+	"title": "Hollow Knight",
+	"publisher": "Team Cherry",
+	"releaseYear": 2017
+}
+]
+\end{verbatim}
+
+\section{Druga implementacja (HTTP Client)}
+
+\subsection{Cel zadania}
+Celem było stworzenie klienta HTTP w projekcie Blazor WebAssembly (BlogWasmNew), który pobiera dane gier z API serwera BlogServer. Interfejs \texttt{IGameService} pozostaje ten sam, co w warstwie serwera, dzięki czemu komponenty Blazora nie wymagają zmian.
+
+\subsection{Implementacja ClientGameService}
+
+W katalogu \texttt{BlogWasmNew/Client/Services} utworzono klasę \texttt{ClientGameService.cs}:
+
+\begin{lstlisting}[language=C#]
+using System.Net.Http.Json;
+using BlogShared.Models;
+	
+public class ClientGameService : IGameService
+{
+	private readonly HttpClient _http;
+		
+	public ClientGameService(HttpClient http)
+	{
+		_http = http;
+	}
+		
+	public async Task<List<VideoGame>> GetAllAsync() =>
+	await _http.GetFromJsonAsync<List<VideoGame>>("/api/games") ?? new();
+		
+	public async Task<VideoGame?> GetByIdAsync(int id) =>
+	await _http.GetFromJsonAsync<VideoGame>($"/api/games/{id}");
+		
+	public async Task<VideoGame?> UpdateAsync(int id, VideoGame game)
+	{
+		var response = await _http.PutAsJsonAsync($"/api/games/{id}", game);
+		return response.IsSuccessStatusCode ? game : null;
+	}
+		
+	public async Task<VideoGame?> AddAsync(VideoGame game)
+	{
+		var response = await _http.PostAsJsonAsync("/api/games", game);
+		return response.IsSuccessStatusCode ? game : null;
+	}
+		
+	public async Task<bool> DeleteAsync(int id)
+	{
+		var response = await _http.DeleteAsync($"/api/games/{id}");
+		return response.IsSuccessStatusCode;
+	}
+}
+\end{lstlisting}
+
+\subsection{Rejestracja w DI (warunkowo dla WASM)}
+
+W pliku \texttt{Program.cs} projektu Blazor WASM dodano wstrzykiwanie zależności:
+
+\begin{lstlisting}[language=C#]
+#if WASM
+builder.Services.AddScoped<IGameService, ClientGameService>();
+#endif
+\end{lstlisting}
+
+Dzięki temu komponenty używające \texttt{IGameService} mogą działać bez zmian, niezależnie od tego, czy dane pochodzą z lokalnego DbContext (Server) czy z API (WASM).
+
+\subsection{Testowanie}
+
+Do testów użyto komponentu \texttt{GameList.razor} w projekcie Blazor WASM.  
+Po uruchomieniu aplikacji i połączeniu z działającym serwerem BlogServer, metoda \texttt{GetAllAsync()} zwróciła listę gier w formacie JSON, identyczną jak w zadaniu 8.
+
+\begin{verbatim}
+	[
+	{"id":1,"title":"The Legend of Zelda: Breath of the Wild","publisher":"Nintendo","releaseYear":2017},
+	{"id":2,"title":"Cyberpunk 2077","publisher":"CD Projekt","releaseYear":2020},
+	{"id":3,"title":"God of War","publisher":"Sony","releaseYear":2018}
+	]
+\end{verbatim}
+
+\subsection{Wnioski}
+
+\begin{itemize}
+	\item Interfejs \texttt{IGameService} umożliwia jednolitą obsługę danych zarówno po stronie serwera, jak i w kliencie WASM.
+	\item Wstrzykiwanie \texttt{ClientGameService} do DI pozwala na łatwą wymianę źródła danych.
+	\item Komponenty Blazor pozostają niezmienione, co zwiększa modularność i testowalność aplikacji.
+\end{itemize}
+
+\section{Komponenty CRUD - Games i EditGame}
+
+Celem tego zadania było stworzenie interaktywnych komponentów Razor do zarządzania listą gier wideo 
+(Create, Read, Update, Delete) z komunikacją z API serwera BlogServer.
+
+\subsection{Architektura}
+
+Aplikacja składa się z dwóch serwów:
+\begin{itemize}
+	\item \textbf{BlogServer} (http://localhost:5021) -- Minimal API z endpointami CRUD
+	\item \textbf{BlogWasmNew} (http://localhost:5197) -- Frontend Blazor Server z komponentami
+\end{itemize}
+
+
+\subsection{Komponent Games.razor -- Lista gier}
+
+Komponent wyświetla tabelę wszystkich gier pobranych z API oraz umożliwia edycję i usunięcie rekordów.
+
+\subsubsection{Routing}
+
+\begin{verbatim}
+@page "/games"
+@rendermode InteractiveServer
+@using Microsoft.JSInterop
+\end{verbatim}
+
+Komponent działa w trybie \texttt{InteractiveServer}, co umożliwia interaktywne przyciski 
+(Edytuj, Usuń) bez konieczności przeładowywania strony.
+
+\subsubsection{Interfejs użytkownika}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{edycja.png}
+	\caption{Interfejs użytkownika}
+\end{figure}
+
+\subsubsection{Logika komponentu}
+
+\begin{lstlisting}[language=C#]
+@code {
+	private List<VideoGame>? games;
+	private HttpClient http = null!;
+	
+	[Inject]
+	protected HttpClient HttpClient { get; set; } = null!;
+		
+	[Inject]
+	protected IJSRuntime JS { get; set; } = null!;
+		
+	protected override async Task OnInitializedAsync()
+	{
+		http = HttpClient;
+		await LoadGames();
+	}
+		
+	private async Task LoadGames()
+	{
+		try
+		{
+			games = await http.GetFromJsonAsync<List<VideoGame>>(
+				"http://localhost:5021/api/games");
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Błąd ładowania gier: {ex.Message}");
+			games = new();
+		}
+	}
+		
+	private async Task DeleteGame(int id)
+	{
+		if (await ConfirmDelete())
+		{
+			try
+			{
+				var response = await http.DeleteAsync(
+				$"http://localhost:5021/api/games/{id}");
+				if (response.IsSuccessStatusCode)
+				{
+					await LoadGames();
+				}
+			}
+			catch (Exception ex)
+			{
+				Console.WriteLine($"Błąd usuwania gry: {ex.Message}");
+			}
+		}
+	}
+		
+	private async Task<bool> ConfirmDelete()
+	{
+		return await JS.InvokeAsync<bool>("confirm", 
+		"Czy na pewno chcesz usunąć tę grę?");
+	}
+}
+\end{lstlisting}
+
+\textbf{Opis działania:}
+\begin{itemize}
+	\item \texttt{OnInitializedAsync()} -- Pobiera listę gier z API przy załadowaniu
+	\item \texttt{LoadGames()} -- Wykonuje HTTP GET na endpoint \texttt{/api/games}
+	\item \texttt{DeleteGame(id)} -- Wysyła HTTP DELETE i odświeża listę po powodzeniu
+	\item \texttt{ConfirmDelete()} -- Wyświetla dialog potwierdzenia JavaScript
+\end{itemize}
+
+\subsubsection{Routing z parametrem opcjonalnym}
+
+\begin{verbatim}
+@page "/games/edit"
+@page "/games/edit/{id:int}"
+@rendermode InteractiveServer
+\end{verbatim}
+
+Parametr \texttt{id} jest opcjonalny. Jeśli nie jest podany, komponent wyświetla pusty formularz 
+(tryb dodawania). Jeśli jest podany, pobiera dane gry z API i wypełnia formularz (tryb edycji).
+
+\subsubsection{Formularz}
+
+Formularz zawiera pola:
+\begin{itemize}
+	\item \textbf{Tytuł Gry} -- pole tekstowe wymagane
+	\item \textbf{Wydawca} -- pole tekstowe wymagane
+	\item \textbf{Rok Wydania} -- pole numeryczne wymagane
+\end{itemize}
+
+Przyciski:
+\begin{itemize}
+	\item \textbf{Dodaj Grę} / \textbf{Zapisz Zmiany} -- wysyła formularz
+	\item \textbf{Anuluj} -- wróć do listy gier
+	\item \textbf{Spinner} -- wyświetlany podczas wysyłania
+\end{itemize}
+
+Komunikaty:
+\begin{itemize}
+	\item \texttt{errorMessage} -- wyświetla błędy HTTP/sieciowe
+	\item \texttt{successMessage} -- potwierdza dodanie/edycję, następnie przechodzi do listy
+\end{itemize}
+
+
+
+\subsection{Wnioski}
+
+\begin{itemize}
+	\item Komponenty \textbf{Games.razor} i \textbf{EditGame.razor} realizują pełny CRUD poprzez HTTP REST API
+	\item Tryb \textbf{InteractiveServer} umożliwia dynamiczne przyciski bez przeładowania strony
+	\item Parametr opcjonalny w routingu (\texttt{@page "/games/edit/\{id:int\}"}) umożliwia dwufunkcyjność komponentu
+	\item \textbf{Komunikaty} sukcesu/błędu poprawiają UX
+	\item \textbf{Dialog potwierdzenia} (JavaScript \texttt{confirm}) zapobiega przypadkowemu usunięciu danych
+	\item \textbf{Odświeżanie listy} po operacjach CRUD utrzymuje stan aplikacji w synchronizacji z bazą danych
+	\item Zastosowanie \textbf{HttpClient} z Dependency Injection pozwala na czystą komunikację klient-serwer
+\end{itemize}
+
+\section{Pre-rendering}
+
+Pre-rendering to renderowanie komponentu na serwerze przed wysłaniem HTML do przeglądarki.
+
+\subsection{Z pre-renderingiem (domyślnie)}
+
+\begin{verbatim}
+@page "/prerender-test"
+@rendermode InteractiveServer
+\end{verbatim}
+
+\textbf{Działanie:}
+\begin{itemize}
+	\item Komponent renderuje się na serwerze
+	\item Następnie na kliniecie po załadowaniu Blazzor
+	\item Metody OnInitialized i OnInitializedAsync wykonywane 2 razy
+	\item Szybsze LCP, lepsze dla SEO
+\end{itemize}
+
+\subsection{Bez pre-renderingu}
+
+\begin{verbatim}
+@page "/prerender-test"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+\end{verbatim}
+
+\textbf{Działanie:}
+\begin{itemize}
+	\item Serwer wysyła placeholder HTML
+	\item Komponent renderuje się {}tylko na kliencie}
+	\item Metody lifecycle wykonywane 1 raz
+	\item Wolniejsze LCP, ale mniej obciążenia serwera
+\end{itemize}
+
+\section{Tryb Auto}
+
+\texttt{InteractiveAuto} adaptacyjnie wybiera rendering:
+\begin{itemize}
+	\item Pierwszy raz: Server + WebSocket (SSR hydration)
+	\item Po czyszczeniu cache: WebAssembly (bez WebSocketu, offline)
+\end{itemize}
+
+\subsection*{Kod}
+\begin{lstlisting}[language=csharp]
+@page "/games"
+@rendermode InteractiveAuto
+\end{lstlisting}
+
+\subsection*{Obserwacja}
+\begin{enumerate}
+	\item Load 1: DevTools → Network tab → \texttt{ws://} (WebSocket 101)
+	\item Load 2 (cache cleared): Brak WebSocketu, WASM renderuje lokalnie
+\end{enumerate}
+
+\textbf{Różnica}: Server oszczędza bandwidth, WASM daje offline capability.
+
+\end{document}

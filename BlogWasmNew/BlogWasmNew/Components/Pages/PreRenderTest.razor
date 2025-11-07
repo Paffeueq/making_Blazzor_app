@@ -1,0 +1,91 @@
+@page "/prerender-test"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+
+<PageTitle>Pre-rendering Test</PageTitle>
+
+<div class="container mt-5">
+    <h1>🔄 Test Pre-renderingu (prerender: TRUE)</h1>
+    
+    <div class="alert alert-success mt-4">
+        <h5>✅ Komponent z pre-renderingiem włączonym (domyślnie)</h5>
+        <p>Komponent będzie renderowany: raz na SERWERZE (SSR) + raz na KLIENCIE (Interactive)</p>
+    </div>
+
+    <div class="alert alert-info">
+        <h5>Dane testowe:</h5>
+        <ul>
+            <li><strong>Counter:</strong> @count</li>
+            <li><strong>Timestamp Init:</strong> @initTime?.ToString("HH:mm:ss.fff")</li>
+            <li><strong>Message:</strong> @message</li>
+        </ul>
+    </div>
+
+    <button class="btn btn-primary me-2" @onclick="IncrementCount">Zwiększ Counter</button>
+    <button class="btn btn-secondary" @onclick="RefreshData">Odśwież</button>
+
+    <hr />
+
+    <h5>Historia logów:</h5>
+    <div style="border: 1px solid #ccc; padding: 10px; height: 200px; overflow-y: auto; background-color: #f5f5f5; font-family: monospace; font-size: 0.85em;">
+        @foreach (var log in logs)
+        {
+            <p style="margin: 2px 0;">@log</p>
+        }
+    </div>
+</div>
+
+@code {
+    private int count = 0;
+    private DateTime? initTime;
+    private string message = "Inicjalizacja...";
+    private List<string> logs = new();
+
+    [Inject]
+    protected IJSRuntime JS { get; set; } = null!;
+
+    protected override void OnInitialized()
+    {
+        var logMessage = $"[{DateTime.Now:HH:mm:ss.fff}] OnInitialized - Thread: {System.Threading.Thread.CurrentThread.ManagedThreadId}";
+        logs.Add(logMessage);
+        Console.WriteLine(logMessage);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        initTime = DateTime.Now;
+        
+        var logMessage = $"[{DateTime.Now:HH:mm:ss.fff}] OnInitializedAsync - Thread: {System.Threading.Thread.CurrentThread.ManagedThreadId}";
+        logs.Add(logMessage);
+        Console.WriteLine(logMessage);
+        
+        await Task.Delay(100);
+        
+        message = "Załadowano pomyślnie!";
+        logs.Add($"[{DateTime.Now:HH:mm:ss.fff}] Async delay zakończony");
+        Console.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] Async delay zakończony");
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var logMessage = $"[{DateTime.Now:HH:mm:ss.fff}] OnAfterRender(firstRender={firstRender}) - Thread: {System.Threading.Thread.CurrentThread.ManagedThreadId}";
+        logs.Add(logMessage);
+        Console.WriteLine(logMessage);
+    }
+
+    private void IncrementCount()
+    {
+        count++;
+        var logMessage = $"[{DateTime.Now:HH:mm:ss.fff}] Counter increment: {count}";
+        logs.Add(logMessage);
+        Console.WriteLine(logMessage);
+    }
+
+    private void RefreshData()
+    {
+        var logMessage = $"[{DateTime.Now:HH:mm:ss.fff}] RefreshData clicked";
+        logs.Add(logMessage);
+        Console.WriteLine(logMessage);
+    }
+}

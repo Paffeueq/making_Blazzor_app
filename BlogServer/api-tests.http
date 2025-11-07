@@ -1,0 +1,39 @@
+### Pobierz wszystkie gry
+GET http://localhost:5021/games
+Accept: application/json
+
+###
+
+### Pobierz grę po ID
+GET http://localhost:5021/games/1
+Accept: application/json
+
+###
+
+### Dodaj nową grę
+POST http://localhost:5021/games
+Content-Type: application/json
+
+{
+  "title": "Hollow Knight",
+  "publisher": "Team Cherry",
+  "releaseYear": 2017
+}
+
+###
+
+### Aktualizuj grę
+PUT http://localhost:5021/games/1
+Content-Type: application/json
+
+{
+  "id": 1,
+  "title": "The Legend of Zelda: Breath of the Wild - Updated",
+  "publisher": "Nintendo",
+  "releaseYear": 2017
+}
+
+###
+
+### Usuń grę
+DELETE http://localhost:5021/games/1

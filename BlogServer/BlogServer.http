@@ -1,0 +1,39 @@
+### Pobierz wszystkie gry
+GET http://localhost:5021/api/games
+Accept: application/json
+
+###
+
+### Pobierz jedną grę
+GET http://localhost:5021/api/games/1
+Accept: application/json
+
+###
+
+### Dodaj nową grę
+POST http://localhost:5021/api/games
+Content-Type: application/json
+
+{
+  "title": "Elden Ring",
+  "publisher": "FromSoftware",
+  "releaseYear": 2022
+}
+
+###
+
+### Aktualizuj grę
+PUT http://localhost:5021/api/games/1
+Content-Type: application/json
+
+{
+  "id": 1,
+  "title": "The Legend of Zelda: BOTW",
+  "publisher": "Nintendo",
+  "releaseYear": 2017
+}
+
+###
+
+### Usuń grę
+DELETE http://localhost:5021/api/games/1

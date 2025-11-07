@@ -1,0 +1,34 @@
+@page "/blog"
+
+<PageTitle>Blog</PageTitle>
+
+<h1>Blog</h1>
+
+@if (posts == null)
+{
+    <p style="color: gray;"><em>Ładowanie...</em></p>
+}
+else
+{
+    <ul>
+        @foreach (var post in posts)
+        {
+            <li>@post</li>
+        }
+    </ul>
+}
+
+@code {
+    private List<string>? posts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.Delay(1500); // symulacja opóźnienia
+        posts = new()
+        {
+            "Post 1: Wprowadzenie do Blazor SSR",
+            "Post 2: Komponenty Razor",
+            "Post 3: Stream rendering (manualny)"
+        };
+    }
+}
